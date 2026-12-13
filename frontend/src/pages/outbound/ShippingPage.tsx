@@ -1,7 +1,11 @@
-import { Button, Form, Input, Modal, Select, Table, Tag, Typography, message } from "antd";
+import { Button, Form, Input, Modal, Select, Table, message } from "antd";
 import { useEffect, useState } from "react";
 import { createShipment, listSalesOrders, listShipments } from "../../api/outbound";
 import { extractError } from "../../api/http";
+import { FilterBar } from "../../components/FilterBar";
+import { PageHeader } from "../../components/PageHeader";
+import { StatusTag } from "../../components/StatusTag";
+import { WarehouseEmpty } from "../../components/WarehouseEmpty";
 import { useAuthStore } from "../../store/auth-store";
 import type { Carrier, SalesOrder, Shipment } from "../../types/api";
 
@@ -50,21 +54,17 @@ export function ShippingPage() {
   }, [warehouseId]);
 
   if (!warehouseId) {
-    return <Typography.Paragraph>Chọn kho trước khi xuất hàng.</Typography.Paragraph>;
+    return <WarehouseEmpty action="xuất hàng" />;
   }
 
   return (
     <section>
-      <div className="mb-4">
-        <Typography.Title level={3} className="!mb-1">
-          Xuất kho & Vận đơn
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" className="!mb-0">
-          Đơn PACKED chờ xuất. Tạo vận đơn sẽ trừ tồn allocated tại PACKING.
-        </Typography.Paragraph>
-      </div>
+      <PageHeader
+        title="Xuất kho & Vận đơn"
+        description="Đơn PACKED chờ xuất. Tạo vận đơn sẽ trừ tồn allocated tại PACKING."
+      />
 
-      <Typography.Title level={5}>Chờ xuất</Typography.Title>
+      <h2 className="mb-3 mt-0 text-base font-semibold text-[var(--ink)]">Chờ xuất</h2>
       <Table
         rowKey="id"
         loading={loading}
@@ -95,10 +95,8 @@ export function ShippingPage() {
         ]}
       />
 
-      <div className="mb-4 flex items-center justify-between gap-4">
-        <Typography.Title level={5} className="!mb-0">
-          Lịch sử vận đơn
-        </Typography.Title>
+      <h2 className="mb-3 mt-6 text-base font-semibold text-[var(--ink)]">Lịch sử vận đơn</h2>
+      <FilterBar>
         <Select
           allowClear
           placeholder="Đơn vị vận chuyển"
@@ -111,7 +109,7 @@ export function ShippingPage() {
           }}
           options={Object.entries(carrierLabel).map(([value, label]) => ({ value, label }))}
         />
-      </div>
+      </FilterBar>
       <Table
         rowKey="id"
         loading={loading}
@@ -132,7 +130,7 @@ export function ShippingPage() {
           {
             title: "Carrier",
             dataIndex: "carrier",
-            render: (value: Carrier) => <Tag>{carrierLabel[value]}</Tag>,
+            render: (value: Carrier) => <StatusTag status={value} label={carrierLabel[value]} />,
           },
           { title: "Mã vận đơn", dataIndex: "trackingNumber", render: (v: string) => <span className="font-mono">{v}</span> },
           { title: "Xuất lúc", dataIndex: "shippedAt" },

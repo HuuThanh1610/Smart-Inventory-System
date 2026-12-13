@@ -1,16 +1,15 @@
-import { Button, Modal, Select, Space, Table, Tag, Typography, message } from "antd";
+import { Button, Modal, Select, Space, Table, message } from "antd";
 import { useEffect, useState } from "react";
 import { completePickList, getPickList, listPickLists } from "../../api/outbound";
 import { extractError } from "../../api/http";
+import { FilterBar } from "../../components/FilterBar";
+import { PageHeader } from "../../components/PageHeader";
+import { StatusTag } from "../../components/StatusTag";
+import { WarehouseEmpty } from "../../components/WarehouseEmpty";
 import { useAuthStore } from "../../store/auth-store";
 import type { PickList, PickListStatus, PickTask } from "../../types/api";
 
-const statusColor: Record<PickListStatus, string> = {
-  PENDING: "gold",
-  IN_PROGRESS: "blue",
-  COMPLETED: "green",
-  CANCELLED: "red",
-};
+const pickStatuses: PickListStatus[] = ["PENDING", "IN_PROGRESS", "COMPLETED", "CANCELLED"];
 
 function locationLabel(task: PickTask): string {
   const parts = [task.aisle, task.rack, task.shelf, task.bin].filter(Boolean);
@@ -47,20 +46,16 @@ export function PickingPage() {
   }, [warehouseId]);
 
   if (!warehouseId) {
-    return <Typography.Paragraph>Chọn kho trước khi lấy hàng.</Typography.Paragraph>;
+    return <WarehouseEmpty action="lấy hàng" />;
   }
 
   return (
     <section>
-      <div className="mb-4">
-        <Typography.Title level={3} className="!mb-1">
-          Lấy hàng
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" className="!mb-0">
-          Lộ trình kệ aisle → rack → shelf → bin. Hoàn tất sẽ chuyển hàng allocated sang PACKING.
-        </Typography.Paragraph>
-      </div>
-      <Space className="mb-4">
+      <PageHeader
+        title="Lấy hàng"
+        description="Lộ trình kệ aisle → rack → shelf → bin. Hoàn tất sẽ chuyển hàng allocated sang PACKING."
+      />
+      <FilterBar>
         <Select
           style={{ width: 200 }}
           value={status}
@@ -69,9 +64,9 @@ export function PickingPage() {
             setPage(1);
             void load(1, value);
           }}
-          options={Object.keys(statusColor).map((value) => ({ value, label: value }))}
+          options={pickStatuses.map((value) => ({ value, label: value }))}
         />
-      </Space>
+      </FilterBar>
       <Table
         rowKey="id"
         loading={loading}
@@ -92,7 +87,7 @@ export function PickingPage() {
           {
             title: "Trạng thái",
             dataIndex: "status",
-            render: (value: PickListStatus) => <Tag color={statusColor[value]}>{value}</Tag>,
+            render: (value: PickListStatus) => <StatusTag status={value} />,
           },
           {
             title: "",

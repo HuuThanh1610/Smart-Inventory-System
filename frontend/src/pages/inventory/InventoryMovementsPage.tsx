@@ -1,21 +1,25 @@
-import { Button, DatePicker, Select, Space, Table, Tag, Typography, message } from "antd";
+import { Button, DatePicker, Select, Table, message } from "antd";
 import type { TimeRangePickerProps } from "antd";
 import { useEffect, useState } from "react";
 import { downloadReport } from "../../api/dashboard";
 import { listStockMovements } from "../../api/inventory";
 import { extractError } from "../../api/http";
+import { FilterBar } from "../../components/FilterBar";
+import { PageHeader } from "../../components/PageHeader";
+import { StatusTag } from "../../components/StatusTag";
+import { WarehouseEmpty } from "../../components/WarehouseEmpty";
 import { useAuthStore } from "../../store/auth-store";
 import type { MovementType, StockMovement } from "../../types/api";
 
-const movementColor: Record<MovementType, string> = {
-  INBOUND_RECEIVE: "green",
-  PUTAWAY: "blue",
-  TRANSFER: "purple",
-  PICK: "gold",
-  SHIP: "orange",
-  RETURN: "cyan",
-  ADJUSTMENT: "red",
-};
+const movementTypes: MovementType[] = [
+  "INBOUND_RECEIVE",
+  "PUTAWAY",
+  "TRANSFER",
+  "PICK",
+  "SHIP",
+  "RETURN",
+  "ADJUSTMENT",
+];
 
 export function InventoryMovementsPage() {
   const warehouseId = useAuthStore((state) => state.selectedWarehouseId);
@@ -53,48 +57,49 @@ export function InventoryMovementsPage() {
   }, [warehouseId]);
 
   if (!warehouseId) {
-    return <Typography.Paragraph>Chọn kho trước khi xem sổ cái biến động.</Typography.Paragraph>;
+    return <WarehouseEmpty action="xem sổ cái biến động" />;
   }
 
   return (
     <section>
-      <div className="mb-4">
-        <Typography.Title level={3} className="!mb-1">
-          Sổ cái biến động
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" className="!mb-0">
-          Sổ cái bất biến, mới nhất trước, theo kho đang chọn.
-        </Typography.Paragraph>
-      </div>
-      <Space className="mb-4" wrap>
-        <Button
-          onClick={() => {
-            const from = range?.[0]?.startOf("day").toISOString() ?? "";
-            const to = range?.[1]?.endOf("day").toISOString() ?? "";
-            const query = new URLSearchParams({ format: "xlsx" });
-            if (from) query.set("fromDate", from);
-            if (to) query.set("toDate", to);
-            void downloadReport(`/reports/stock-movements/export?${query}`, "stock-movements.xlsx").catch((error) =>
-              message.error(extractError(error, "Không xuất Excel")),
-            );
-          }}
-        >
-          Xuất Excel
-        </Button>
-        <Button
-          onClick={() => {
-            const from = range?.[0]?.startOf("day").toISOString() ?? "";
-            const to = range?.[1]?.endOf("day").toISOString() ?? "";
-            const query = new URLSearchParams({ format: "csv" });
-            if (from) query.set("fromDate", from);
-            if (to) query.set("toDate", to);
-            void downloadReport(`/reports/stock-movements/export?${query}`, "stock-movements.csv").catch((error) =>
-              message.error(extractError(error, "Không xuất CSV")),
-            );
-          }}
-        >
-          Xuất CSV
-        </Button>
+      <PageHeader
+        title="Sổ cái biến động"
+        description="Sổ cái bất biến, mới nhất trước, theo kho đang chọn."
+      />
+      <FilterBar
+        extra={
+          <>
+            <Button
+              onClick={() => {
+                const from = range?.[0]?.startOf("day").toISOString() ?? "";
+                const to = range?.[1]?.endOf("day").toISOString() ?? "";
+                const query = new URLSearchParams({ format: "xlsx" });
+                if (from) query.set("fromDate", from);
+                if (to) query.set("toDate", to);
+                void downloadReport(`/reports/stock-movements/export?${query}`, "stock-movements.xlsx").catch((error) =>
+                  message.error(extractError(error, "Không xuất Excel")),
+                );
+              }}
+            >
+              Xuất Excel
+            </Button>
+            <Button
+              onClick={() => {
+                const from = range?.[0]?.startOf("day").toISOString() ?? "";
+                const to = range?.[1]?.endOf("day").toISOString() ?? "";
+                const query = new URLSearchParams({ format: "csv" });
+                if (from) query.set("fromDate", from);
+                if (to) query.set("toDate", to);
+                void downloadReport(`/reports/stock-movements/export?${query}`, "stock-movements.csv").catch((error) =>
+                  message.error(extractError(error, "Không xuất CSV")),
+                );
+              }}
+            >
+              Xuất CSV
+            </Button>
+          </>
+        }
+      >
         <Select
           allowClear
           placeholder="Loại giao dịch"
@@ -105,7 +110,7 @@ export function InventoryMovementsPage() {
             setPage(1);
             void load(1, value, range);
           }}
-          options={Object.keys(movementColor).map((value) => ({ value, label: value }))}
+          options={movementTypes.map((value) => ({ value, label: value }))}
         />
         <DatePicker.RangePicker
           value={range}
@@ -115,7 +120,7 @@ export function InventoryMovementsPage() {
             void load(1, movementType, value ?? undefined);
           }}
         />
-      </Space>
+      </FilterBar>
       <Table
         rowKey="id"
         loading={loading}
@@ -138,7 +143,7 @@ export function InventoryMovementsPage() {
           {
             title: "Loại",
             dataIndex: "movementType",
-            render: (value: MovementType) => <Tag color={movementColor[value]}>{value}</Tag>,
+            render: (value: MovementType) => <StatusTag status={value} />,
           },
           { title: "SKU", dataIndex: "sku", render: (v: string) => <span className="font-mono">{v}</span> },
           { title: "Tên", dataIndex: "productName" },

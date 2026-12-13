@@ -1,28 +1,17 @@
-import { Button, Form, Input, InputNumber, Modal, Select, Space, Table, Tag, Typography, message } from "antd";
+import { Button, Form, Input, InputNumber, Modal, Select, Space, Table, message } from "antd";
 import { useEffect, useState } from "react";
 import { cancelSalesOrder, confirmSalesOrder, createSalesOrder, getSalesOrder, listSalesOrders } from "../../api/outbound";
 import { listProducts } from "../../api/products";
 import { extractError } from "../../api/http";
+import { FilterBar } from "../../components/FilterBar";
+import { PageHeader } from "../../components/PageHeader";
+import { StatusTag } from "../../components/StatusTag";
+import { WarehouseEmpty } from "../../components/WarehouseEmpty";
 import { useAuthStore } from "../../store/auth-store";
 import type { Product, SalesChannel, SalesOrder, SalesOrderStatus } from "../../types/api";
 
-const statusColor: Record<SalesOrderStatus, string> = {
-  DRAFT: "default",
-  ALLOCATED: "blue",
-  PICKING: "gold",
-  PICKED: "cyan",
-  PACKED: "purple",
-  SHIPPED: "green",
-  CANCELLED: "red",
-};
-
-const channelColor: Record<SalesChannel, string> = {
-  MANUAL: "default",
-  SHOPEE: "orange",
-  TIKTOK: "magenta",
-  LAZADA: "blue",
-  FACEBOOK: "geekblue",
-};
+const soStatuses: SalesOrderStatus[] = ["DRAFT", "ALLOCATED", "PICKING", "PICKED", "PACKED", "SHIPPED", "CANCELLED"];
+const channels: SalesChannel[] = ["MANUAL", "SHOPEE", "TIKTOK", "LAZADA", "FACEBOOK"];
 
 export function SalesOrdersPage() {
   const warehouseId = useAuthStore((state) => state.selectedWarehouseId);
@@ -70,37 +59,33 @@ export function SalesOrdersPage() {
   }, [warehouseId]);
 
   if (!warehouseId) {
-    return <Typography.Paragraph>Chọn kho trên thanh trên cùng trước khi tạo đơn xuất.</Typography.Paragraph>;
+    return <WarehouseEmpty action="tạo đơn xuất" />;
   }
 
   return (
     <section>
-      <div className="mb-4 flex items-end justify-between gap-4">
-        <div>
-          <Typography.Title level={3} className="!mb-1">
-            Đơn xuất hàng
-          </Typography.Title>
-          <Typography.Paragraph type="secondary" className="!mb-0">
-            Tạo đơn DRAFT, xác nhận để giữ hàng FEFO/FIFO theo kho đang chọn.
-          </Typography.Paragraph>
-        </div>
-        {canEdit && (
-          <Button
-            type="primary"
-            onClick={() => {
-              form.resetFields();
-              form.setFieldsValue({
-                channel: "MANUAL",
-                items: [{ productId: undefined, orderedQty: 1 }],
-              });
-              setCreateOpen(true);
-            }}
-          >
-            Tạo đơn xuất
-          </Button>
-        )}
-      </div>
-      <Space className="mb-4" wrap>
+      <PageHeader
+        title="Đơn xuất hàng"
+        description="Tạo đơn DRAFT, xác nhận để giữ hàng FEFO/FIFO theo kho đang chọn."
+        extra={
+          canEdit ? (
+            <Button
+              type="primary"
+              onClick={() => {
+                form.resetFields();
+                form.setFieldsValue({
+                  channel: "MANUAL",
+                  items: [{ productId: undefined, orderedQty: 1 }],
+                });
+                setCreateOpen(true);
+              }}
+            >
+              Tạo đơn xuất
+            </Button>
+          ) : null
+        }
+      />
+      <FilterBar>
         <Input.Search
           allowClear
           placeholder="Số SO / tên khách"
@@ -121,7 +106,7 @@ export function SalesOrdersPage() {
             setPage(1);
             void load(1, status, value, keyword);
           }}
-          options={Object.keys(channelColor).map((value) => ({ value, label: value }))}
+          options={channels.map((value) => ({ value, label: value }))}
         />
         <Select
           allowClear
@@ -133,9 +118,9 @@ export function SalesOrdersPage() {
             setPage(1);
             void load(1, value, channel, keyword);
           }}
-          options={Object.keys(statusColor).map((value) => ({ value, label: value }))}
+          options={soStatuses.map((value) => ({ value, label: value }))}
         />
-      </Space>
+      </FilterBar>
       <Table
         rowKey="id"
         loading={loading}
@@ -154,14 +139,14 @@ export function SalesOrdersPage() {
           {
             title: "Kênh",
             dataIndex: "channel",
-            render: (value: SalesChannel) => <Tag color={channelColor[value]}>{value}</Tag>,
+            render: (value: SalesChannel) => <StatusTag status={value} />,
           },
           { title: "Khách", dataIndex: "customerName" },
           { title: "SĐT", dataIndex: "customerPhone" },
           {
             title: "Trạng thái",
             dataIndex: "status",
-            render: (value: SalesOrderStatus) => <Tag color={statusColor[value]}>{value}</Tag>,
+            render: (value: SalesOrderStatus) => <StatusTag status={value} />,
           },
           {
             title: "",
@@ -249,7 +234,7 @@ export function SalesOrdersPage() {
           }}
         >
           <Form.Item name="channel" label="Kênh bán" rules={[{ required: true }]}>
-            <Select options={Object.keys(channelColor).map((value) => ({ value, label: value }))} />
+            <Select options={channels.map((value) => ({ value, label: value }))} />
           </Form.Item>
           <Form.Item name="customerName" label="Tên khách" rules={[{ required: true }]}>
             <Input />
@@ -309,8 +294,7 @@ export function SalesOrdersPage() {
         {detail && (
           <div className="space-y-3">
             <p className="m-0">
-              {detail.customerName} · <Tag color={channelColor[detail.channel]}>{detail.channel}</Tag>{" "}
-              <Tag color={statusColor[detail.status]}>{detail.status}</Tag>
+              {detail.customerName} · <StatusTag status={detail.channel} /> <StatusTag status={detail.status} />
             </p>
             {detail.shippingAddress && <p className="m-0 text-sm text-[var(--muted)]">{detail.shippingAddress}</p>}
             <Table

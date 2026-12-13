@@ -1,4 +1,4 @@
-import { Button, Form, Input, InputNumber, Modal, Select, Space, Table, Tag, Typography, message } from "antd";
+import { Button, Form, Input, InputNumber, Modal, Select, Table, message } from "antd";
 import { useEffect, useState } from "react";
 import { downloadReport } from "../../api/dashboard";
 import { listInventoryStocks, listInventorySummary } from "../../api/inventory";
@@ -6,6 +6,10 @@ import { listLocations } from "../../api/locations";
 import { createBinToBinTransfer } from "../../api/transfers";
 import { listZones } from "../../api/zones";
 import { extractError } from "../../api/http";
+import { FilterBar } from "../../components/FilterBar";
+import { PageHeader } from "../../components/PageHeader";
+import { StatusTag } from "../../components/StatusTag";
+import { WarehouseEmpty } from "../../components/WarehouseEmpty";
 import { useAuthStore } from "../../store/auth-store";
 import type { InventoryStock, InventorySummary, Location, Zone } from "../../types/api";
 
@@ -60,46 +64,43 @@ export function InventoryStocksPage() {
   }, [warehouseId, mode]);
 
   if (!warehouseId) {
-    return <Typography.Paragraph>Chọn kho trên thanh trên cùng trước khi xem tồn kho.</Typography.Paragraph>;
+    return <WarehouseEmpty action="xem tồn kho" />;
   }
 
   return (
     <section>
-      <div className="mb-4 flex items-end justify-between gap-4">
-        <div>
-          <Typography.Title level={3} className="!mb-1">
-            Tồn kho
-          </Typography.Title>
-          <Typography.Paragraph type="secondary" className="!mb-0">
-            Theo kho đang chọn. Chuyển kệ nhanh trừ nguồn / cộng đích trong một bước.
-          </Typography.Paragraph>
-        </div>
-        <Space wrap>
-          <Select
-            value={mode}
-            style={{ width: 240 }}
-            onChange={(value) => {
-              setMode(value);
-              setPage(1);
-            }}
-            options={[
-              { value: "summary", label: "Tổng hợp theo SKU" },
-              { value: "detail", label: "Chi tiết vị trí & lô" },
-            ]}
-          />
-          <Button onClick={() => void downloadReport("/reports/inventory-stocks/export?format=xlsx", "inventory-stocks.xlsx").catch((error) => message.error(extractError(error, "Không xuất Excel")))}>
-            Xuất Excel
-          </Button>
-          <Button onClick={() => void downloadReport("/reports/inventory-stocks/export?format=csv", "inventory-stocks.csv").catch((error) => message.error(extractError(error, "Không xuất CSV")))}>
-            Xuất CSV
-          </Button>
-        </Space>
-      </div>
-      <Space className="mb-4" wrap>
+      <PageHeader
+        title="Tồn kho"
+        description="Theo kho đang chọn. Chuyển kệ nhanh trừ nguồn / cộng đích trong một bước."
+      />
+      <FilterBar
+        extra={
+          <>
+            <Button onClick={() => void downloadReport("/reports/inventory-stocks/export?format=xlsx", "inventory-stocks.xlsx").catch((error) => message.error(extractError(error, "Không xuất Excel")))}>
+              Xuất Excel
+            </Button>
+            <Button onClick={() => void downloadReport("/reports/inventory-stocks/export?format=csv", "inventory-stocks.csv").catch((error) => message.error(extractError(error, "Không xuất CSV")))}>
+              Xuất CSV
+            </Button>
+          </>
+        }
+      >
+        <Select
+          value={mode}
+          style={{ width: 220 }}
+          onChange={(value) => {
+            setMode(value);
+            setPage(1);
+          }}
+          options={[
+            { value: "summary", label: "Tổng hợp theo SKU" },
+            { value: "detail", label: "Chi tiết vị trí & lô" },
+          ]}
+        />
         <Input.Search
           allowClear
           placeholder="SKU / tên sản phẩm"
-          style={{ width: 280 }}
+          style={{ width: 240 }}
           value={keyword}
           onChange={(event) => setKeyword(event.target.value)}
           onSearch={(value) => {
@@ -112,7 +113,7 @@ export function InventoryStocksPage() {
           <Select
             allowClear
             placeholder="Lọc zone"
-            style={{ width: 220 }}
+            style={{ width: 200 }}
             value={zoneId}
             onChange={(value) => {
               setZoneId(value);
@@ -122,7 +123,7 @@ export function InventoryStocksPage() {
             options={zones.map((zone) => ({ value: zone.id, label: `${zone.code} · ${zone.name}` }))}
           />
         )}
-      </Space>
+      </FilterBar>
 
       {mode === "summary" ? (
         <Table
@@ -148,7 +149,7 @@ export function InventoryStocksPage() {
             {
               title: "Cảnh báo",
               dataIndex: "lowStock",
-              render: (low: boolean) => (low ? <Tag color="gold">Sắp hết hàng</Tag> : "—"),
+              render: (low: boolean) => (low ? <StatusTag status="PENDING" label="Sắp hết hàng" /> : "—"),
             },
           ]}
         />

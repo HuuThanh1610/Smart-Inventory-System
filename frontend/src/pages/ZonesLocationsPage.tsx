@@ -1,8 +1,11 @@
-import { Button, Form, Input, InputNumber, Modal, Select, Space, Table, Tag, Typography, message } from "antd";
+import { Button, Form, Input, InputNumber, Modal, Select, Space, Table, message } from "antd";
 import { useEffect, useState } from "react";
 import { bulkCreateLocations, createLocation, deleteLocation, listLocations, updateLocation } from "../api/locations";
 import { createZone, deleteZone, listZones, updateZone } from "../api/zones";
 import { extractError } from "../api/http";
+import { PageHeader } from "../components/PageHeader";
+import { StatusTag } from "../components/StatusTag";
+import { WarehouseEmpty } from "../components/WarehouseEmpty";
 import { useAuthStore } from "../store/auth-store";
 import type { Location, LocationStatus, Zone, ZoneType } from "../types/api";
 
@@ -60,35 +63,31 @@ export function ZonesLocationsPage() {
   }, [warehouseId]);
 
   if (!warehouseId) {
-    return <Typography.Paragraph>Chọn kho trên thanh trên cùng trước khi quản lý zone/location.</Typography.Paragraph>;
+    return <WarehouseEmpty action="quản lý zone/location" />;
   }
 
   return (
     <section className="space-y-8">
       <div>
-        <div className="mb-4 flex items-end justify-between gap-4">
-          <div>
-            <Typography.Title level={3} className="!mb-1">
-              Zones
-            </Typography.Title>
-            <Typography.Paragraph type="secondary" className="!mb-0">
-              Dữ liệu luôn theo kho đang chọn trên Topbar.
-            </Typography.Paragraph>
-          </div>
-          {canEdit && (
-            <Button
-              type="primary"
-              onClick={() => {
-                setEditingZone(null);
-                zoneForm.resetFields();
-                zoneForm.setFieldsValue({ status: "ACTIVE", type: "STORAGE" });
-                setZoneModal(true);
-              }}
-            >
-              Thêm zone
-            </Button>
-          )}
-        </div>
+        <PageHeader
+          title="Zones"
+          description="Dữ liệu luôn theo kho đang chọn trên Topbar."
+          extra={
+            canEdit ? (
+              <Button
+                type="primary"
+                onClick={() => {
+                  setEditingZone(null);
+                  zoneForm.resetFields();
+                  zoneForm.setFieldsValue({ status: "ACTIVE", type: "STORAGE" });
+                  setZoneModal(true);
+                }}
+              >
+                Thêm zone
+              </Button>
+            ) : null
+          }
+        />
         <Table
           rowKey="id"
           loading={loadingZones}
@@ -109,7 +108,7 @@ export function ZonesLocationsPage() {
             {
               title: "Trạng thái",
               dataIndex: "status",
-              render: (status: string) => <Tag color={status === "ACTIVE" ? "green" : "default"}>{status}</Tag>,
+              render: (status: string) => <StatusTag status={status} />,
             },
             {
               title: "",
@@ -151,42 +150,40 @@ export function ZonesLocationsPage() {
       </div>
 
       <div>
-        <div className="mb-4 flex items-end justify-between gap-4">
-          <div>
-            <Typography.Title level={3} className="!mb-1">
-              Locations
-            </Typography.Title>
-            <Typography.Paragraph type="secondary" className="!mb-0">
-              {selectedZoneId
-                ? `Đang lọc zone ${zones.find((z) => z.id === selectedZoneId)?.code ?? ""}`
-                : "Tất cả bin trong kho đang chọn. Bấm một zone để lọc."}
-            </Typography.Paragraph>
-          </div>
-          {canEdit && (
-            <Space>
-              <Button
-                onClick={() => {
-                  bulkForm.resetFields();
-                  bulkForm.setFieldsValue({ shelfCount: 1, binCount: 4, zoneId: selectedZoneId });
-                  setBulkModal(true);
-                }}
-              >
-                Tạo hàng loạt
-              </Button>
-              <Button
-                type="primary"
-                onClick={() => {
-                  setEditingLocation(null);
-                  locationForm.resetFields();
-                  locationForm.setFieldsValue({ status: "AVAILABLE", zoneId: selectedZoneId });
-                  setLocationModal(true);
-                }}
-              >
-                Thêm location
-              </Button>
-            </Space>
-          )}
-        </div>
+        <PageHeader
+          title="Locations"
+          description={
+            selectedZoneId
+              ? `Đang lọc zone ${zones.find((z) => z.id === selectedZoneId)?.code ?? ""}`
+              : "Tất cả bin trong kho đang chọn. Bấm một zone để lọc."
+          }
+          extra={
+            canEdit ? (
+              <Space>
+                <Button
+                  onClick={() => {
+                    bulkForm.resetFields();
+                    bulkForm.setFieldsValue({ shelfCount: 1, binCount: 4, zoneId: selectedZoneId });
+                    setBulkModal(true);
+                  }}
+                >
+                  Tạo hàng loạt
+                </Button>
+                <Button
+                  type="primary"
+                  onClick={() => {
+                    setEditingLocation(null);
+                    locationForm.resetFields();
+                    locationForm.setFieldsValue({ status: "AVAILABLE", zoneId: selectedZoneId });
+                    setLocationModal(true);
+                  }}
+                >
+                  Thêm location
+                </Button>
+              </Space>
+            ) : null
+          }
+        />
         <Table
           rowKey="id"
           loading={loadingLocations}
@@ -203,7 +200,7 @@ export function ZonesLocationsPage() {
             {
               title: "Status",
               dataIndex: "status",
-              render: (status: LocationStatus) => <Tag>{status}</Tag>,
+              render: (status: LocationStatus) => <StatusTag status={status} />,
             },
             {
               title: "",
