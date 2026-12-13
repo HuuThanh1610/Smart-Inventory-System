@@ -1,4 +1,4 @@
-import { Button, Form, Input, InputNumber, Modal, Select, Space, Table, Tag, Typography, message } from "antd";
+import { Button, Form, Input, InputNumber, Modal, Select, Space, Table, message } from "antd";
 import { useEffect, useState } from "react";
 import { createReturn, getReturn, inspectReturn, listReturns } from "../../api/returns";
 import { listSalesOrders } from "../../api/outbound";
@@ -6,14 +6,14 @@ import { listProducts } from "../../api/products";
 import { listLocations } from "../../api/locations";
 import { listZones } from "../../api/zones";
 import { extractError } from "../../api/http";
+import { FilterBar } from "../../components/FilterBar";
+import { PageHeader } from "../../components/PageHeader";
+import { StatusTag } from "../../components/StatusTag";
+import { WarehouseEmpty } from "../../components/WarehouseEmpty";
 import { useAuthStore } from "../../store/auth-store";
 import type { Location, Product, ReturnOrder, ReturnReason, ReturnStatus, SalesOrder } from "../../types/api";
 
-const statusColor: Record<ReturnStatus, string> = {
-  RECEIVED: "gold",
-  COMPLETED: "green",
-  CANCELLED: "red",
-};
+const returnStatuses: ReturnStatus[] = ["RECEIVED", "COMPLETED", "CANCELLED"];
 
 const reasonLabel: Record<ReturnReason, string> = {
   COD_REFUSED: "Bom hàng COD",
@@ -73,32 +73,28 @@ export function ReturnsPage() {
   }, [warehouseId]);
 
   if (!warehouseId) {
-    return <Typography.Paragraph>Chọn kho trước khi xử lý hàng hoàn.</Typography.Paragraph>;
+    return <WarehouseEmpty action="xử lý hàng hoàn" />;
   }
 
   return (
     <section>
-      <div className="mb-4 flex items-end justify-between gap-4">
-        <div>
-          <Typography.Title level={3} className="!mb-1">
-            Hàng hoàn / RMA
-          </Typography.Title>
-          <Typography.Paragraph type="secondary" className="!mb-0">
-            Tiếp nhận vào QUARANTINE, QC rồi nhập lại kệ hoặc xuất hủy.
-          </Typography.Paragraph>
-        </div>
-        <Button
-          type="primary"
-          onClick={() => {
-            form.resetFields();
-            form.setFieldsValue({ reason: "COD_REFUSED", items: [{ returnedQty: 1 }] });
-            setCreateOpen(true);
-          }}
-        >
-          Tiếp nhận hàng hoàn
-        </Button>
-      </div>
-      <Space className="mb-4">
+      <PageHeader
+        title="Hàng hoàn / RMA"
+        description="Tiếp nhận vào QUARANTINE, QC rồi nhập lại kệ hoặc xuất hủy."
+        extra={
+          <Button
+            type="primary"
+            onClick={() => {
+              form.resetFields();
+              form.setFieldsValue({ reason: "COD_REFUSED", items: [{ returnedQty: 1 }] });
+              setCreateOpen(true);
+            }}
+          >
+            Tiếp nhận hàng hoàn
+          </Button>
+        }
+      />
+      <FilterBar>
         <Select
           allowClear
           placeholder="Trạng thái"
@@ -109,9 +105,9 @@ export function ReturnsPage() {
             setPage(1);
             void load(1, value);
           }}
-          options={Object.keys(statusColor).map((value) => ({ value, label: value }))}
+          options={returnStatuses.map((value) => ({ value, label: value }))}
         />
-      </Space>
+      </FilterBar>
       <Table
         rowKey="id"
         loading={loading}
@@ -132,7 +128,7 @@ export function ReturnsPage() {
           {
             title: "Trạng thái",
             dataIndex: "status",
-            render: (value: ReturnStatus) => <Tag color={statusColor[value]}>{value}</Tag>,
+            render: (value: ReturnStatus) => <StatusTag status={value} />,
           },
           {
             title: "",

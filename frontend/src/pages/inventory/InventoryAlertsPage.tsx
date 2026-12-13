@@ -1,7 +1,10 @@
-import { Select, Table, Tabs, Tag, Typography, message } from "antd";
+import { Select, Table, Tabs, message } from "antd";
 import { useEffect, useState } from "react";
 import { getInventoryAlerts } from "../../api/inventory";
 import { extractError } from "../../api/http";
+import { PageHeader } from "../../components/PageHeader";
+import { StatusTag } from "../../components/StatusTag";
+import { WarehouseEmpty } from "../../components/WarehouseEmpty";
 import { useAuthStore } from "../../store/auth-store";
 import type { ExpiringBatch, LowStockItem } from "../../types/api";
 
@@ -32,19 +35,15 @@ export function InventoryAlertsPage() {
   }, [warehouseId]);
 
   if (!warehouseId) {
-    return <Typography.Paragraph>Chọn kho trước khi xem cảnh báo tồn kho.</Typography.Paragraph>;
+    return <WarehouseEmpty action="xem cảnh báo tồn kho" />;
   }
 
   return (
     <section>
-      <div className="mb-4">
-        <Typography.Title level={3} className="!mb-1">
-          Cảnh báo kho
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" className="!mb-0">
-          Low stock theo `min_stock_level`. Hết hạn theo `expiry_date` của lô còn tồn.
-        </Typography.Paragraph>
-      </div>
+      <PageHeader
+        title="Cảnh báo kho"
+        description="Low stock theo min stock. Hết hạn theo ngày của lô còn tồn."
+      />
       <Tabs
         items={[
           {
@@ -96,7 +95,11 @@ export function InventoryAlertsPage() {
                       title: "Còn lại",
                       dataIndex: "daysUntilExpiry",
                       render: (days: number) =>
-                        days < 0 ? <Tag color="red">Hết hạn {Math.abs(days)} ngày</Tag> : <Tag color="gold">{days} ngày</Tag>,
+                        days < 0 ? (
+                          <StatusTag status="CANCELLED" label={`Hết hạn ${Math.abs(days)} ngày`} />
+                        ) : (
+                          <StatusTag status="PENDING" label={`${days} ngày`} />
+                        ),
                     },
                   ]}
                 />

@@ -1,7 +1,10 @@
-import { Button, Form, Input, Modal, Select, Space, Table, Tag, Typography, message } from "antd";
+import { Button, Form, Input, Modal, Select, Space, Table, message } from "antd";
 import { useEffect, useState } from "react";
 import { createWarehouse, deleteWarehouse, listWarehouses, updateWarehouse } from "../api/warehouses";
 import { extractError } from "../api/http";
+import { FilterBar } from "../components/FilterBar";
+import { PageHeader } from "../components/PageHeader";
+import { StatusTag } from "../components/StatusTag";
 import { useAuthStore } from "../store/auth-store";
 import type { Warehouse, WarehouseStatus } from "../types/api";
 
@@ -40,30 +43,26 @@ export function WarehousesPage() {
 
   return (
     <section>
-      <div className="mb-4 flex items-end justify-between gap-4">
-        <div>
-          <Typography.Title level={3} className="!mb-1">
-            Warehouses
-          </Typography.Title>
-          <Typography.Paragraph type="secondary" className="!mb-0">
-            SUPER_ADMIN tạo/xóa kho. Role khác chỉ thấy kho được gán.
-          </Typography.Paragraph>
-        </div>
-        {canCreate && (
-          <Button
-            type="primary"
-            onClick={() => {
-              setEditing(null);
-              form.resetFields();
-              form.setFieldsValue({ status: "ACTIVE" });
-              setOpen(true);
-            }}
-          >
-            Thêm kho
-          </Button>
-        )}
-      </div>
-      <Space className="mb-4">
+      <PageHeader
+        title="Kho hàng"
+        description="SUPER_ADMIN tạo/xóa kho. Role khác chỉ thấy kho được gán."
+        extra={
+          canCreate ? (
+            <Button
+              type="primary"
+              onClick={() => {
+                setEditing(null);
+                form.resetFields();
+                form.setFieldsValue({ status: "ACTIVE" });
+                setOpen(true);
+              }}
+            >
+              Thêm kho
+            </Button>
+          ) : null
+        }
+      />
+      <FilterBar>
         <Input.Search
           allowClear
           placeholder="Tìm theo mã hoặc tên"
@@ -73,7 +72,7 @@ export function WarehousesPage() {
             void load(1, value);
           }}
         />
-      </Space>
+      </FilterBar>
       <Table
         rowKey="id"
         loading={loading}
@@ -94,9 +93,7 @@ export function WarehousesPage() {
           {
             title: "Trạng thái",
             dataIndex: "status",
-            render: (status: WarehouseStatus) => (
-              <Tag color={status === "ACTIVE" ? "green" : "default"}>{status}</Tag>
-            ),
+            render: (status: WarehouseStatus) => <StatusTag status={status} />,
           },
           {
             title: "",

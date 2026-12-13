@@ -1,4 +1,4 @@
-import { Button, Drawer, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, Tag, Typography, message } from "antd";
+import { Button, Drawer, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, message } from "antd";
 import { useEffect, useState } from "react";
 import {
   approveCycleCount,
@@ -10,16 +10,14 @@ import {
 } from "../../api/cycle-counts";
 import { listZones } from "../../api/zones";
 import { extractError } from "../../api/http";
+import { FilterBar } from "../../components/FilterBar";
+import { PageHeader } from "../../components/PageHeader";
+import { StatusTag } from "../../components/StatusTag";
+import { WarehouseEmpty } from "../../components/WarehouseEmpty";
 import { useAuthStore } from "../../store/auth-store";
 import type { CycleCountItem, CycleCountSession, CycleCountStatus, Zone } from "../../types/api";
 
-const statusColor: Record<CycleCountStatus, string> = {
-  OPEN: "gold",
-  PENDING_APPROVAL: "orange",
-  APPROVED: "green",
-  REJECTED: "red",
-  CANCELLED: "default",
-};
+const cycleStatuses: CycleCountStatus[] = ["OPEN", "PENDING_APPROVAL", "APPROVED", "REJECTED", "CANCELLED"];
 
 export function CycleCountsPage() {
   const warehouseId = useAuthStore((state) => state.selectedWarehouseId);
@@ -77,7 +75,7 @@ export function CycleCountsPage() {
   }
 
   if (!warehouseId) {
-    return <Typography.Paragraph>Chọn kho trước khi kiểm kê.</Typography.Paragraph>;
+    return <WarehouseEmpty action="kiểm kê" />;
   }
 
   const hideSystem = Boolean(
@@ -86,29 +84,25 @@ export function CycleCountsPage() {
 
   return (
     <section>
-      <div className="mb-4 flex items-end justify-between gap-4">
-        <div>
-          <Typography.Title level={3} className="!mb-1">
-            Kiểm kê kho
-          </Typography.Title>
-          <Typography.Paragraph type="secondary" className="!mb-0">
-            Blind count ẩn tồn hệ thống với staff khi phiên còn OPEN.
-          </Typography.Paragraph>
-        </div>
-        {canManage && (
-          <Button
-            type="primary"
-            onClick={() => {
-              form.resetFields();
-              form.setFieldsValue({ blindCount: true });
-              setCreateOpen(true);
-            }}
-          >
-            Tạo phiên kiểm kê
-          </Button>
-        )}
-      </div>
-      <Space className="mb-4">
+      <PageHeader
+        title="Kiểm kê kho"
+        description="Blind count ẩn tồn hệ thống với staff khi phiên còn OPEN."
+        extra={
+          canManage ? (
+            <Button
+              type="primary"
+              onClick={() => {
+                form.resetFields();
+                form.setFieldsValue({ blindCount: true });
+                setCreateOpen(true);
+              }}
+            >
+              Tạo phiên kiểm kê
+            </Button>
+          ) : null
+        }
+      />
+      <FilterBar>
         <Select
           allowClear
           placeholder="Trạng thái"
@@ -119,9 +113,9 @@ export function CycleCountsPage() {
             setPage(1);
             void load(1, value);
           }}
-          options={Object.keys(statusColor).map((value) => ({ value, label: value }))}
+          options={cycleStatuses.map((value) => ({ value, label: value }))}
         />
-      </Space>
+      </FilterBar>
       <Table
         rowKey="id"
         loading={loading}
@@ -141,12 +135,12 @@ export function CycleCountsPage() {
           {
             title: "Blind",
             dataIndex: "blindCount",
-            render: (value: boolean) => (value ? <Tag>Blind</Tag> : "—"),
+            render: (value: boolean) => (value ? <StatusTag status="OPEN" label="Blind" /> : "—"),
           },
           {
             title: "Trạng thái",
             dataIndex: "status",
-            render: (value: CycleCountStatus) => <Tag color={statusColor[value]}>{value}</Tag>,
+            render: (value: CycleCountStatus) => <StatusTag status={value} />,
           },
           {
             title: "",

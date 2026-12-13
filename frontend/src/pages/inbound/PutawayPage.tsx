@@ -1,18 +1,17 @@
-import { Button, Form, Modal, Select, Space, Table, Tag, Typography, message } from "antd";
+import { Button, Form, Modal, Select, Table, message } from "antd";
 import { useEffect, useState } from "react";
 import { confirmPutaway, listPutawayTasks } from "../../api/inbound";
 import { listLocations } from "../../api/locations";
 import { listZones } from "../../api/zones";
 import { extractError } from "../../api/http";
+import { FilterBar } from "../../components/FilterBar";
+import { PageHeader } from "../../components/PageHeader";
+import { StatusTag } from "../../components/StatusTag";
+import { WarehouseEmpty } from "../../components/WarehouseEmpty";
 import { useAuthStore } from "../../store/auth-store";
 import type { Location, PutawayTask, PutawayTaskStatus } from "../../types/api";
 
-const statusColor: Record<PutawayTaskStatus, string> = {
-  PENDING: "gold",
-  IN_PROGRESS: "blue",
-  COMPLETED: "green",
-  CANCELLED: "red",
-};
+const putawayStatuses: PutawayTaskStatus[] = ["PENDING", "IN_PROGRESS", "COMPLETED", "CANCELLED"];
 
 export function PutawayPage() {
   const warehouseId = useAuthStore((state) => state.selectedWarehouseId);
@@ -53,20 +52,16 @@ export function PutawayPage() {
   }, [warehouseId]);
 
   if (!warehouseId) {
-    return <Typography.Paragraph>Chọn kho trước khi cất hàng.</Typography.Paragraph>;
+    return <WarehouseEmpty action="cất hàng" />;
   }
 
   return (
     <section>
-      <div className="mb-4">
-        <Typography.Title level={3} className="!mb-1">
-          Put-away Tasks
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" className="!mb-0">
-          RECEIVING → STORAGE. Giữ vị trí gợi ý hoặc chọn bin STORAGE khác.
-        </Typography.Paragraph>
-      </div>
-      <Space className="mb-4">
+      <PageHeader
+        title="Put-away"
+        description="RECEIVING → STORAGE. Giữ vị trí gợi ý hoặc chọn bin STORAGE khác."
+      />
+      <FilterBar>
         <Select
           style={{ width: 200 }}
           value={status}
@@ -75,9 +70,9 @@ export function PutawayPage() {
             setPage(1);
             void load(1, value);
           }}
-          options={Object.keys(statusColor).map((value) => ({ value, label: value }))}
+          options={putawayStatuses.map((value) => ({ value, label: value }))}
         />
-      </Space>
+      </FilterBar>
       <Table
         rowKey="id"
         loading={loading}
@@ -107,7 +102,7 @@ export function PutawayPage() {
           {
             title: "Status",
             dataIndex: "status",
-            render: (value: PutawayTaskStatus) => <Tag color={statusColor[value]}>{value}</Tag>,
+            render: (value: PutawayTaskStatus) => <StatusTag status={value} />,
           },
           {
             title: "",

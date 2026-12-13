@@ -1,4 +1,5 @@
-import { Alert, Button, Input, Progress, Select, Space, Table, Tag, Typography, message } from "antd";
+import { BarcodeOutlined } from "@ant-design/icons";
+import { Alert, Button, Input, Progress, Select, Table, message } from "antd";
 import type { InputRef } from "antd";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -10,13 +11,14 @@ import {
   startPackOrder,
 } from "../../api/outbound";
 import { extractError } from "../../api/http";
+import { AppCard } from "../../components/AppCard";
+import { EmptyState } from "../../components/EmptyState";
+import { FilterBar } from "../../components/FilterBar";
+import { PageHeader } from "../../components/PageHeader";
+import { StatusTag } from "../../components/StatusTag";
+import { WarehouseEmpty } from "../../components/WarehouseEmpty";
 import { useAuthStore } from "../../store/auth-store";
 import type { PackOrder, PackOrderStatus, SalesOrder, SalesOrderItem } from "../../types/api";
-
-const statusColor: Record<PackOrderStatus, string> = {
-  IN_PROGRESS: "gold",
-  COMPLETED: "green",
-};
 
 export function PackingPage() {
   const warehouseId = useAuthStore((state) => state.selectedWarehouseId);
@@ -26,6 +28,7 @@ export function PackingPage() {
   const [active, setActive] = useState<PackOrder | null>(null);
   const [scanValue, setScanValue] = useState("");
   const [scanError, setScanError] = useState<string | null>(null);
+  const [scanOk, setScanOk] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function loadLists() {
@@ -58,12 +61,17 @@ export function PackingPage() {
 
   const progressItems = useMemo(() => active?.items ?? [], [active]);
   const fullyPacked = Boolean(active?.fullyPacked);
+  const packedQty = progressItems.reduce((sum, item) => sum + item.packedQty, 0);
+  const orderedQty = progressItems.reduce((sum, item) => sum + item.orderedQty, 0);
+  const overall = orderedQty === 0 ? 0 : Math.round((packedQty / orderedQty) * 100);
+  const stageClass = scanError ? "scan-stage scan-stage--err" : scanOk ? "scan-stage scan-stage--ok" : "scan-stage";
 
   async function start(salesOrderId: string) {
     try {
       const pack = await startPackOrder(salesOrderId);
       setActive(pack);
       setScanError(null);
+      setScanOk(false);
       setScanValue("");
       message.success("Đã bắt đầu đóng gói");
       void loadLists();
@@ -79,36 +87,34 @@ export function PackingPage() {
       const next = await scanPackOrder(active.id, scanValue.trim(), 1);
       setActive(next);
       setScanError(null);
+      setScanOk(true);
       setScanValue("");
       requestAnimationFrame(() => scanRef.current?.focus());
     } catch (error) {
       setScanError(extractError(error, "Quét không hợp lệ"));
+      setScanOk(false);
       setScanValue("");
       requestAnimationFrame(() => scanRef.current?.focus());
     }
   }
 
   if (!warehouseId) {
-    return <Typography.Paragraph>Chọn kho trước khi đóng gói.</Typography.Paragraph>;
+    return <WarehouseEmpty action="đóng gói" />;
   }
 
   return (
     <section>
-      <div className="mb-4">
-        <Typography.Title level={3} className="!mb-1">
-          Đóng gói — Scan-to-Pack
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" className="!mb-0">
-          Quét barcode/SKU để chống giao nhầm. Nút hoàn tất chỉ bật khi đủ 100%.
-        </Typography.Paragraph>
-      </div>
+      <PageHeader
+        title="Đóng gói — Scan-to-Pack"
+        description="Quét barcode/SKU để chống giao nhầm. Nút hoàn tất chỉ bật khi đủ 100%."
+      />
 
-      <Space className="mb-4" wrap>
+      <FilterBar>
         <Select
           showSearch
           optionFilterProp="label"
           placeholder="Chọn đơn PICKED"
-          style={{ minWidth: 360 }}
+          style={{ minWidth: 320 }}
           options={pickedOrders.map((order) => ({
             value: order.id,
             label: `${order.soNumber} · ${order.customerName}`,
@@ -127,16 +133,16 @@ export function PackingPage() {
         >
           Mở phiếu đang dở
         </Button>
-      </Space>
+      </FilterBar>
 
       {active && (
-        <div className="mb-6 border border-[var(--border)] bg-[var(--bg)] p-5">
-          <div className="mb-4 flex items-center justify-between gap-4">
+        <div className={`${stageClass} mb-5`}>
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="m-0 font-mono text-lg">{active.packNumber}</p>
+              <p className="m-0 tabular text-lg font-semibold">{active.packNumber}</p>
               <p className="m-0 mt-1 text-sm text-[var(--muted)]">
                 {active.soNumber} · {active.customerName}{" "}
-                <Tag color={statusColor[active.status]}>{active.status}</Tag>
+                <StatusTag status={active.status} />
               </p>
             </div>
             <Button
@@ -157,83 +163,109 @@ export function PackingPage() {
             </Button>
           </div>
 
+          <Progress
+            percent={overall}
+            status={scanError ? "exception" : overall >= 100 ? "success" : "active"}
+            strokeColor={scanError ? "#EF4444" : overall >= 100 ? "#10B981" : "#2563EB"}
+            strokeWidth={12}
+            format={(percent) => `${percent}%`}
+          />
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            {packedQty}/{orderedQty} đơn vị đã quét
+          </p>
+
           {active.status === "IN_PROGRESS" && (
             <form
-              className="mb-4"
+              className="mt-4"
               onSubmit={(event) => {
                 event.preventDefault();
                 void scan();
               }}
             >
-              <label className="mb-1 block text-sm text-[var(--muted)]" htmlFor="scan-input">
-                Quét mã vạch / nhập SKU
+              <label className="mb-2 block text-sm font-medium text-[var(--body)]" htmlFor="scan-input">
+                Quét mã vạch hoặc nhập SKU rồi nhấn Enter
               </label>
               <Input
                 id="scan-input"
                 ref={scanRef}
                 autoFocus
+                size="large"
+                prefix={<BarcodeOutlined className="text-[var(--primary)]" />}
                 value={scanValue}
-                onChange={(event) => setScanValue(event.target.value)}
-                placeholder="Nhấn Enter để ghi nhận 1 đơn vị"
-                className="font-mono"
+                onChange={(event) => {
+                  setScanValue(event.target.value);
+                  setScanOk(false);
+                }}
+                placeholder="Quét mã vạch hoặc nhập SKU rồi nhấn Enter"
+                className="scan-input font-mono"
               />
             </form>
           )}
 
-          {scanError && (
-            <Alert className="mb-4" type="error" showIcon message={scanError} />
-          )}
+          {scanError && <Alert className="mt-4" type="error" showIcon message={scanError} />}
+          {scanOk && !scanError && <Alert className="mt-4" type="success" showIcon message="Đã ghi nhận 1 đơn vị" />}
 
-          <Table
-            rowKey="id"
-            pagination={false}
-            size="small"
-            loading={loading}
-            dataSource={progressItems}
-            columns={[
-              { title: "SKU", dataIndex: "sku", render: (v: string) => <span className="font-mono">{v}</span> },
-              { title: "Sản phẩm", dataIndex: "productName" },
-              {
-                title: "Đã quét / Cần quét",
-                render: (_, item: SalesOrderItem) => `${item.packedQty} / ${item.orderedQty}`,
-              },
-              {
-                title: "Tiến độ",
-                render: (_, item: SalesOrderItem) => {
-                  const percent = item.orderedQty === 0 ? 0 : Math.round((item.packedQty / item.orderedQty) * 100);
-                  return <Progress percent={percent} size="small" status={percent >= 100 ? "success" : "active"} />;
+          <div className="mt-4">
+            <Table
+              rowKey="id"
+              pagination={false}
+              size="middle"
+              loading={loading}
+              dataSource={progressItems}
+              columns={[
+                { title: "SKU", dataIndex: "sku", render: (v: string) => <span className="font-mono">{v}</span> },
+                { title: "Sản phẩm", dataIndex: "productName" },
+                {
+                  title: "Đã quét / Cần quét",
+                  render: (_, item: SalesOrderItem) => (
+                    <span className="tabular">
+                      {item.packedQty} / {item.orderedQty}
+                    </span>
+                  ),
                 },
-              },
-            ]}
-          />
+                {
+                  title: "Tiến độ",
+                  render: (_, item: SalesOrderItem) => {
+                    const percent = item.orderedQty === 0 ? 0 : Math.round((item.packedQty / item.orderedQty) * 100);
+                    return <Progress percent={percent} size="small" status={percent >= 100 ? "success" : "active"} />;
+                  },
+                },
+              ]}
+            />
+          </div>
         </div>
       )}
 
-      <Typography.Title level={5}>Phiếu đóng gói gần đây</Typography.Title>
-      <Table
-        rowKey="id"
-        loading={loading}
-        dataSource={rows}
-        pagination={false}
-        columns={[
-          { title: "Số pack", dataIndex: "packNumber", render: (v: string) => <span className="font-mono">{v}</span> },
-          { title: "Đơn", dataIndex: "soNumber", render: (v: string) => <span className="font-mono">{v}</span> },
-          { title: "Khách", dataIndex: "customerName" },
-          {
-            title: "Trạng thái",
-            dataIndex: "status",
-            render: (value: PackOrderStatus) => <Tag color={statusColor[value]}>{value}</Tag>,
-          },
-          {
-            title: "",
-            render: (_, record) => (
-              <Button size="small" onClick={() => void getPackOrder(record.id).then(setActive)}>
-                Mở
-              </Button>
-            ),
-          },
-        ]}
-      />
+      <AppCard padding="none">
+        <div className="border-b border-[var(--border)] px-5 py-4">
+          <h2 className="m-0 text-base font-semibold">Phiếu đóng gói gần đây</h2>
+        </div>
+        <Table
+          rowKey="id"
+          loading={loading}
+          dataSource={rows}
+          pagination={false}
+          locale={{ emptyText: <EmptyState title="Chưa có phiếu đóng gói" description="Chọn đơn PICKED để bắt đầu scan-to-pack." /> }}
+          columns={[
+            { title: "Số pack", dataIndex: "packNumber", render: (v: string) => <span className="font-mono">{v}</span> },
+            { title: "Đơn", dataIndex: "soNumber", render: (v: string) => <span className="font-mono">{v}</span> },
+            { title: "Khách", dataIndex: "customerName" },
+            {
+              title: "Trạng thái",
+              dataIndex: "status",
+              render: (value: PackOrderStatus) => <StatusTag status={value} />,
+            },
+            {
+              title: "",
+              render: (_, record) => (
+                <Button size="small" onClick={() => void getPackOrder(record.id).then(setActive)}>
+                  Mở
+                </Button>
+              ),
+            },
+          ]}
+        />
+      </AppCard>
     </section>
   );
 }

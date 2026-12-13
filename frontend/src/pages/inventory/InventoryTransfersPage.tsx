@@ -1,4 +1,4 @@
-import { Button, Form, Input, InputNumber, Modal, Select, Space, Table, Tag, Typography, message } from "antd";
+import { Button, Form, Input, InputNumber, Modal, Select, Space, Table, message } from "antd";
 import { useEffect, useState } from "react";
 import { listInventoryStocks } from "../../api/inventory";
 import { listLocations } from "../../api/locations";
@@ -11,15 +11,14 @@ import {
   shipTransfer,
 } from "../../api/transfers";
 import { extractError } from "../../api/http";
+import { FilterBar } from "../../components/FilterBar";
+import { PageHeader } from "../../components/PageHeader";
+import { StatusTag } from "../../components/StatusTag";
+import { WarehouseEmpty } from "../../components/WarehouseEmpty";
 import { useAuthStore } from "../../store/auth-store";
 import type { InventoryStock, Location, StockTransfer, TransferStatus, TransferType } from "../../types/api";
 
-const statusColor: Record<TransferStatus, string> = {
-  DRAFT: "default",
-  IN_TRANSIT: "gold",
-  COMPLETED: "green",
-  CANCELLED: "red",
-};
+const transferStatuses: TransferStatus[] = ["DRAFT", "IN_TRANSIT", "COMPLETED", "CANCELLED"];
 
 const typeLabel: Record<TransferType, string> = {
   BIN_TO_BIN: "Bin-to-Bin",
@@ -70,7 +69,7 @@ export function InventoryTransfersPage() {
   }, [warehouseId]);
 
   if (!warehouseId) {
-    return <Typography.Paragraph>Chọn kho trước khi xem phiếu chuyển.</Typography.Paragraph>;
+    return <WarehouseEmpty action="xem phiếu chuyển" />;
   }
 
   async function openReceive(record: StockTransfer) {
@@ -93,29 +92,25 @@ export function InventoryTransfersPage() {
 
   return (
     <section>
-      <div className="mb-4 flex items-end justify-between gap-4">
-        <div>
-          <Typography.Title level={3} className="!mb-1">
-            Chuyển kho
-          </Typography.Title>
-          <Typography.Paragraph type="secondary" className="!mb-0">
-            Bin-to-bin hoàn tất ngay. Liên kho: tạo DRAFT → Xuất chuyển ở kho nguồn → Nhận hàng ở kho đích.
-          </Typography.Paragraph>
-        </div>
-        {canEdit && (
-          <Button
-            type="primary"
-            onClick={() => {
-              form.resetFields();
-              form.setFieldsValue({ items: [{}] });
-              setCreateOpen(true);
-            }}
-          >
-            Tạo phiếu chuyển liên kho
-          </Button>
-        )}
-      </div>
-      <Space className="mb-4">
+      <PageHeader
+        title="Chuyển kho"
+        description="Bin-to-bin hoàn tất ngay. Liên kho: tạo DRAFT → Xuất chuyển ở kho nguồn → Nhận hàng ở kho đích."
+        extra={
+          canEdit ? (
+            <Button
+              type="primary"
+              onClick={() => {
+                form.resetFields();
+                form.setFieldsValue({ items: [{}] });
+                setCreateOpen(true);
+              }}
+            >
+              Tạo phiếu chuyển liên kho
+            </Button>
+          ) : null
+        }
+      />
+      <FilterBar>
         <Select
           allowClear
           placeholder="Lọc trạng thái"
@@ -126,9 +121,9 @@ export function InventoryTransfersPage() {
             setPage(1);
             void load(1, value);
           }}
-          options={Object.keys(statusColor).map((value) => ({ value, label: value }))}
+          options={transferStatuses.map((value) => ({ value, label: value }))}
         />
-      </Space>
+      </FilterBar>
       <Table
         rowKey="id"
         loading={loading}
@@ -151,7 +146,7 @@ export function InventoryTransfersPage() {
           {
             title: "Loại",
             dataIndex: "transferType",
-            render: (value: TransferType) => <Tag>{typeLabel[value]}</Tag>,
+            render: (value: TransferType) => <StatusTag status={value} label={typeLabel[value]} />,
           },
           {
             title: "Chiều chuyển",
@@ -164,7 +159,7 @@ export function InventoryTransfersPage() {
           {
             title: "Trạng thái",
             dataIndex: "status",
-            render: (value: TransferStatus) => <Tag color={statusColor[value]}>{value}</Tag>,
+            render: (value: TransferStatus) => <StatusTag status={value} />,
           },
           {
             title: "",
@@ -359,8 +354,8 @@ export function InventoryTransfersPage() {
               <span className="font-mono">
                 {detail.fromWarehouseCode} → {detail.toWarehouseCode}
               </span>{" "}
-              · <Tag>{typeLabel[detail.transferType]}</Tag>
-              <Tag color={statusColor[detail.status]}>{detail.status}</Tag>
+              · <StatusTag status={detail.transferType} label={typeLabel[detail.transferType]} />
+              <StatusTag status={detail.status} />
             </p>
             <Table
               rowKey="id"

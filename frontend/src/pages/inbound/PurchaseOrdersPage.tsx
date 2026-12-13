@@ -1,18 +1,16 @@
-import { Button, DatePicker, Form, Input, InputNumber, Modal, Select, Space, Table, Tag, Typography, message } from "antd";
+import { Button, DatePicker, Form, Input, InputNumber, Modal, Select, Space, Table, message } from "antd";
 import { useEffect, useState } from "react";
 import { cancelPurchaseOrder, confirmPurchaseOrder, createPurchaseOrder, getPurchaseOrder, listPurchaseOrders } from "../../api/inbound";
 import { listProducts } from "../../api/products";
 import { extractError } from "../../api/http";
+import { FilterBar } from "../../components/FilterBar";
+import { PageHeader } from "../../components/PageHeader";
+import { StatusTag } from "../../components/StatusTag";
+import { WarehouseEmpty } from "../../components/WarehouseEmpty";
 import { useAuthStore } from "../../store/auth-store";
 import type { Product, PurchaseOrder, PurchaseOrderStatus } from "../../types/api";
 
-const statusColor: Record<PurchaseOrderStatus, string> = {
-  DRAFT: "default",
-  CONFIRMED: "blue",
-  PARTIALLY_RECEIVED: "gold",
-  RECEIVED: "green",
-  CANCELLED: "red",
-};
+const poStatuses: PurchaseOrderStatus[] = ["DRAFT", "CONFIRMED", "PARTIALLY_RECEIVED", "RECEIVED", "CANCELLED"];
 
 export function PurchaseOrdersPage() {
   const warehouseId = useAuthStore((state) => state.selectedWarehouseId);
@@ -49,34 +47,30 @@ export function PurchaseOrdersPage() {
   }, [warehouseId]);
 
   if (!warehouseId) {
-    return <Typography.Paragraph>Chọn kho trên thanh trên cùng trước khi tạo phiếu nhập.</Typography.Paragraph>;
+    return <WarehouseEmpty action="tạo phiếu nhập" />;
   }
 
   return (
     <section>
-      <div className="mb-4 flex items-end justify-between gap-4">
-        <div>
-          <Typography.Title level={3} className="!mb-1">
-            Purchase Orders
-          </Typography.Title>
-          <Typography.Paragraph type="secondary" className="!mb-0">
-            Tạo PO ở trạng thái DRAFT, confirm trước khi nhận hàng. Dữ liệu theo kho đang chọn.
-          </Typography.Paragraph>
-        </div>
-        {canEdit && (
-          <Button
-            type="primary"
-            onClick={() => {
-              form.resetFields();
-              form.setFieldsValue({ items: [{ productId: undefined, orderedQty: 1 }] });
-              setCreateOpen(true);
-            }}
-          >
-            Tạo PO
-          </Button>
-        )}
-      </div>
-      <Space className="mb-4">
+      <PageHeader
+        title="Đơn nhập hàng"
+        description="Tạo PO ở trạng thái DRAFT, confirm trước khi nhận hàng. Dữ liệu theo kho đang chọn."
+        extra={
+          canEdit ? (
+            <Button
+              type="primary"
+              onClick={() => {
+                form.resetFields();
+                form.setFieldsValue({ items: [{ productId: undefined, orderedQty: 1 }] });
+                setCreateOpen(true);
+              }}
+            >
+              Tạo PO
+            </Button>
+          ) : null
+        }
+      />
+      <FilterBar>
         <Select
           allowClear
           placeholder="Lọc trạng thái"
@@ -87,9 +81,9 @@ export function PurchaseOrdersPage() {
             setPage(1);
             void load(1, value);
           }}
-          options={Object.keys(statusColor).map((value) => ({ value, label: value }))}
+          options={poStatuses.map((value) => ({ value, label: value }))}
         />
-      </Space>
+      </FilterBar>
       <Table
         rowKey="id"
         loading={loading}
@@ -110,7 +104,7 @@ export function PurchaseOrdersPage() {
           {
             title: "Trạng thái",
             dataIndex: "status",
-            render: (value: PurchaseOrderStatus) => <Tag color={statusColor[value]}>{value}</Tag>,
+            render: (value: PurchaseOrderStatus) => <StatusTag status={value} />,
           },
           {
             title: "",
@@ -255,7 +249,7 @@ export function PurchaseOrdersPage() {
         {detail && (
           <div className="space-y-3">
             <p className="m-0">
-              NCC: <strong>{detail.supplierName}</strong> · <Tag color={statusColor[detail.status]}>{detail.status}</Tag>
+              NCC: <strong>{detail.supplierName}</strong> · <StatusTag status={detail.status} />
             </p>
             <Table
               rowKey="id"

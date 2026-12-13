@@ -1,43 +1,42 @@
-# Design System — Smart Inventory WMS
+# Design System — FastKho WMS
 
 ## Visual Theme
-Industrial operations desk. Fluorescent morning light, labeled aisles, high-contrast ink on paper-white. Color is for status and the current warehouse — never decoration.
+Clean light SaaS operations desk. Cool slate canvas, white cards, royal-blue actions. Color is for status, the selected warehouse, and sales channels — never decoration.
 
-## Color Palette & Roles (OKLCH)
+## Color Palette & Roles
 
-Strategy: **Restrained**. Brand hue from seed 13.5° (signal red) as primary action only.
+Strategy: **Restrained**. Primary `#2563EB` for actions, selection, and focus only.
 
 ```css
 :root {
-  --bg: oklch(1.000 0.000 0);
-  --surface: oklch(0.970 0.006 13.5);
-  --ink: oklch(0.220 0.020 13.5);
-  --muted: oklch(0.470 0.015 13.5);
-  --primary: oklch(0.500 0.185 13.5);
-  --primary-ink: oklch(1.000 0.000 0);
-  --accent: oklch(0.400 0.080 245);
-  --success: oklch(0.450 0.110 150);
-  --warning: oklch(0.720 0.140 75);
-  --danger: oklch(0.500 0.185 13.5);
-  --sidebar: oklch(0.180 0.018 13.5);
-  --sidebar-ink: oklch(0.960 0.010 13.5);
-  --border: oklch(0.900 0.010 13.5);
+  --primary: #2563EB;
+  --canvas: #F8FAFC;
+  --surface: #FFFFFF;
+  --ink: #0F172A;
+  --body: #334155;
+  --muted: #64748B;
+  --border: #E2E8F0;
+  --success: #10B981;
+  --warning: #F59E0B;
+  --danger: #EF4444;
 }
 ```
 
-Body text on `--bg` uses `--ink` (≥7:1). Primary buttons use white text on `--primary`.
+Body text on `--canvas` / `--surface` uses `--ink` (≥7:1). Primary buttons use white text on `--primary`.
+
+Channel colors stay brand-true: Shopee `#EE4D2D`, TikTok `#111827`, Lazada `#0F146D`, Facebook `#1877F2`, Manual `#64748B`.
 
 ## Typography
-IBM Plex Sans (UI) + IBM Plex Mono (SKU, codes, bins). Fixed rem scale, ratio ~1.125. No display fonts in labels.
+Plus Jakarta Sans for UI, labels, numbers, and codes. Fixed rem scale, ratio ~1.125. `font-variant-numeric: tabular-nums` on KPI, stock qty, order codes, and numeric table columns. No display fonts in labels.
 
 ## Layout
-App shell: 240px dark sidebar + topbar (warehouse switcher + user) + content. Tables first; modals only for create/edit. Density: compact Ant Design tables.
+App shell: collapsible white sidebar (248px / 72px) + sticky translucent topbar (page title, warehouse switcher, avatar) + canvas content. Dashboard uses a bento grid. Tables first; modals only for create/edit. Density: readable Ant Design tables with `#F8FAFC` headers.
 
 ## Elevation
-No nested cards. Surfaces separate by 1px `--border` and `--surface` fill. Modals sit above a dim overlay; dropdowns portal out of overflow containers.
+No nested cards. Surfaces separate by 1px `--border`. Modals sit above a dim overlay; dropdowns portal out of overflow containers.
 
 ## Components
-Ant Design 5 for Table, Form, Modal, Select, Button. Custom: WarehouseSwitcher, PageHeader, StatusTag. Same button shape and form vocabulary on every screen.
+Ant Design 5 for Table, Form, Modal, Select, Button. Shared: `FastKhoLogo`, `PageHeader`, `FilterBar`, `StatusTag`, `WarehouseSwitcher`, `EmptyState`. Same button shape and form vocabulary on every screen.
 
 ## Motion
-150–200ms opacity/translate on modal and switcher. Respect `prefers-reduced-motion`. No page-load choreography.
+150–200ms opacity/background on hover, modal, and switcher. Respect `prefers-reduced-motion`. No page-load choreography.

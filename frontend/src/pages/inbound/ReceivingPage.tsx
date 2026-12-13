@@ -1,9 +1,12 @@
-import { Button, DatePicker, Form, Input, InputNumber, Modal, Select, Space, Table, Tag, Typography, message } from "antd";
+import { Button, DatePicker, Form, Input, InputNumber, Modal, Select, Space, Table, message } from "antd";
 import { useEffect, useState } from "react";
 import { createGoodsReceipt, getPurchaseOrder, listGoodsReceipts, listPurchaseOrders } from "../../api/inbound";
 import { listLocations } from "../../api/locations";
 import { listZones } from "../../api/zones";
 import { extractError } from "../../api/http";
+import { PageHeader } from "../../components/PageHeader";
+import { StatusTag } from "../../components/StatusTag";
+import { WarehouseEmpty } from "../../components/WarehouseEmpty";
 import { useAuthStore } from "../../store/auth-store";
 import type { GoodsReceipt, Location, PurchaseOrder, PurchaseOrderItem } from "../../types/api";
 
@@ -50,31 +53,27 @@ export function ReceivingPage() {
   }, [warehouseId]);
 
   if (!warehouseId) {
-    return <Typography.Paragraph>Chọn kho trước khi nhận hàng.</Typography.Paragraph>;
+    return <WarehouseEmpty action="nhận hàng" />;
   }
 
   return (
     <section>
-      <div className="mb-4 flex items-end justify-between gap-4">
-        <div>
-          <Typography.Title level={3} className="!mb-1">
-            Receiving / GRN
-          </Typography.Title>
-          <Typography.Paragraph type="secondary" className="!mb-0">
-            Nhận hàng vào dock RECEIVING. Hàng BATCH bắt buộc nhập số lô (hoặc hệ thống tự sinh).
-          </Typography.Paragraph>
-        </div>
-        <Button
-          type="primary"
-          onClick={() => {
-            form.resetFields();
-            setSelectedPo(null);
-            setOpen(true);
-          }}
-        >
-          Receive Goods
-        </Button>
-      </div>
+      <PageHeader
+        title="Nhận hàng / GRN"
+        description="Nhận hàng vào dock RECEIVING. Hàng BATCH bắt buộc nhập số lô (hoặc hệ thống tự sinh)."
+        extra={
+          <Button
+            type="primary"
+            onClick={() => {
+              form.resetFields();
+              setSelectedPo(null);
+              setOpen(true);
+            }}
+          >
+            Receive Goods
+          </Button>
+        }
+      />
       <Table
         rowKey="id"
         loading={loading}
@@ -96,7 +95,7 @@ export function ReceivingPage() {
           {
             title: "Trạng thái",
             dataIndex: "status",
-            render: (value: string) => <Tag color="green">{value}</Tag>,
+            render: (value: string) => <StatusTag status={value} />,
           },
         ]}
       />
@@ -226,7 +225,7 @@ export function ReceivingPage() {
               )}
             </Form.List>
           ) : (
-            <Typography.Paragraph type="secondary">Chọn PO để nhập số lượng thực nhận.</Typography.Paragraph>
+            <p className="m-0 text-sm text-[var(--muted)]">Chọn PO để nhập số lượng thực nhận.</p>
           )}
         </Form>
       </Modal>

@@ -1,7 +1,10 @@
-import { Button, Form, Input, InputNumber, Modal, Select, Space, Table, Tag, Typography, message } from "antd";
+import { Button, Form, Input, InputNumber, Modal, Select, Space, Table, message } from "antd";
 import { useEffect, useState } from "react";
 import { createProduct, deleteProduct, listProducts, updateProduct } from "../api/products";
 import { extractError } from "../api/http";
+import { FilterBar } from "../components/FilterBar";
+import { PageHeader } from "../components/PageHeader";
+import { StatusTag } from "../components/StatusTag";
 import { useAuthStore } from "../store/auth-store";
 import type { Product, TrackingType } from "../types/api";
 
@@ -46,30 +49,26 @@ export function ProductsPage() {
 
   return (
     <section>
-      <div className="mb-4 flex items-end justify-between gap-4">
-        <div>
-          <Typography.Title level={3} className="!mb-1">
-            Products
-          </Typography.Title>
-          <Typography.Paragraph type="secondary" className="!mb-0">
-            Master data SKU / barcode / tracking. Tìm theo SKU hoặc tên.
-          </Typography.Paragraph>
-        </div>
-        {canEdit && (
-          <Button
-            type="primary"
-            onClick={() => {
-              setEditing(null);
-              form.resetFields();
-              form.setFieldsValue({ trackingType: "NONE", unitOfMeasure: "PCS", status: "ACTIVE", minStockLevel: 0 });
-              setOpen(true);
-            }}
-          >
-            Thêm sản phẩm
-          </Button>
-        )}
-      </div>
-      <Space className="mb-4" wrap>
+      <PageHeader
+        title="Sản phẩm"
+        description="Master data SKU / barcode / tracking. Tìm theo SKU hoặc tên."
+        extra={
+          canEdit ? (
+            <Button
+              type="primary"
+              onClick={() => {
+                setEditing(null);
+                form.resetFields();
+                form.setFieldsValue({ trackingType: "NONE", unitOfMeasure: "PCS", status: "ACTIVE", minStockLevel: 0 });
+                setOpen(true);
+              }}
+            >
+              Thêm sản phẩm
+            </Button>
+          ) : null
+        }
+      />
+      <FilterBar>
         <Input.Search
           allowClear
           placeholder="SKU, barcode hoặc tên"
@@ -94,7 +93,7 @@ export function ProductsPage() {
             void load(1, keyword, value);
           }}
         />
-      </Space>
+      </FilterBar>
       <Table
         rowKey="id"
         loading={loading}
@@ -118,7 +117,7 @@ export function ProductsPage() {
           {
             title: "Status",
             dataIndex: "status",
-            render: (status: string) => <Tag color={status === "ACTIVE" ? "green" : "default"}>{status}</Tag>,
+            render: (status: string) => <StatusTag status={status} />,
           },
           {
             title: "",
