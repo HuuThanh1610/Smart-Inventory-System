@@ -10,6 +10,7 @@ import com.thanhnh.smartinventory.inventory.domain.MovementType;
 import com.thanhnh.smartinventory.inventory.domain.ReferenceType;
 import com.thanhnh.smartinventory.inventory.service.IdempotencyService;
 import com.thanhnh.smartinventory.inventory.service.InventoryStockService;
+import com.thanhnh.smartinventory.resilience.service.OutboxService;
 import com.thanhnh.smartinventory.outbound.domain.Carrier;
 import com.thanhnh.smartinventory.outbound.domain.PackOrder;
 import com.thanhnh.smartinventory.outbound.domain.PackOrderStatus;
@@ -28,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -39,6 +41,7 @@ public class ShipmentService {
     private final WarehouseAccessGuard warehouseAccessGuard;
     private final DocumentNumberService documentNumberService;
     private final IdempotencyService idempotencyService;
+    private final OutboxService outboxService;
 
     public ShipmentService(
             ShipmentRepository shipmentRepository,
@@ -46,7 +49,8 @@ public class ShipmentService {
             InventoryStockService inventoryStockService,
             WarehouseAccessGuard warehouseAccessGuard,
             DocumentNumberService documentNumberService,
-            IdempotencyService idempotencyService
+            IdempotencyService idempotencyService,
+            OutboxService outboxService
     ) {
         this.shipmentRepository = shipmentRepository;
         this.salesOrderRepository = salesOrderRepository;
@@ -54,6 +58,7 @@ public class ShipmentService {
         this.warehouseAccessGuard = warehouseAccessGuard;
         this.documentNumberService = documentNumberService;
         this.idempotencyService = idempotencyService;
+        this.outboxService = outboxService;
     }
 
     @Transactional(readOnly = true)
@@ -146,6 +151,18 @@ public class ShipmentService {
 
         order.setShipment(saved);
         order.setStatus(SalesOrderStatus.SHIPPED);
+
+        outboxService.publishShipmentDispatched(
+                warehouseId,
+                saved.getId(),
+                Map.of(
+                        "salesOrderId", order.getId(),
+                        "soNumber", order.getSoNumber(),
+                        "shipmentNumber", saved.getShipmentNumber(),
+                        "carrier", saved.getCarrier().name(),
+                        "trackingNumber", saved.getTrackingNumber()
+                )
+        );
 
         ShipmentResponse response = ShipmentResponse.from(saved);
         idempotencyService.store(warehouseId, idempotencyKey, response);
