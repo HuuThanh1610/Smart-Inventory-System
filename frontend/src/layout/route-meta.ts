@@ -21,6 +21,7 @@ export const routeMeta: Record<string, RouteMeta> = {
   "/outbound/shipping": { title: "Xuất kho", group: "Xuất hàng" },
   "/returns": { title: "Hàng hoàn / RMA", group: "Hoàn & Kiểm kê" },
   "/cycle-counts": { title: "Kiểm kê kho", group: "Hoàn & Kiểm kê" },
+  "/system/resilience": { title: "Giám sát hệ thống", group: "Hệ thống" },
 };
 
 export function getRouteMeta(pathname: string): RouteMeta {

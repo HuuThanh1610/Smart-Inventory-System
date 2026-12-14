@@ -48,6 +48,12 @@ const STATUS_TONE: Record<string, Tone> = {
   SHIP: "orange",
   RETURN: "sky",
   ADJUSTMENT: "red",
+  CLOSED: "green",
+  HALF_OPEN: "amber",
+  CB_OPEN: "red",
+  PROCESSING: "blue",
+  PUBLISHED: "green",
+  DEAD: "red",
 };
 
 const CHANNEL_OVERRIDE: Record<string, { bg: string; fg: string; dot: string }> = {

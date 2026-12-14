@@ -10,6 +10,7 @@ import {
   MenuUnfoldOutlined,
   ShopOutlined,
   StockOutlined,
+  ThunderboltOutlined,
 } from "@ant-design/icons";
 import { Avatar, Button, Layout, Menu, Tooltip } from "antd";
 import type { MenuProps } from "antd";
@@ -23,59 +24,69 @@ import { getRouteMeta } from "./route-meta";
 
 const { Header, Sider, Content } = Layout;
 
-const items: MenuProps["items"] = [
-  {
-    type: "group",
-    label: "Tổng quan",
-    children: [{ key: "/", icon: <DashboardOutlined />, label: "Dashboard" }],
-  },
-  {
-    type: "group",
-    label: "Nhập hàng",
-    children: [
-      { key: "/inbound/purchase-orders", icon: <ImportOutlined />, label: "Đơn nhập hàng" },
-      { key: "/inbound/receiving", icon: <InboxOutlined />, label: "Nhận hàng / GRN" },
-      { key: "/inbound/putaway", icon: <InboxOutlined />, label: "Put-away" },
-    ],
-  },
-  {
-    type: "group",
-    label: "Kho & Tồn kho",
-    children: [
-      { key: "/inventory/stocks", icon: <StockOutlined />, label: "Tồn kho" },
-      { key: "/inventory/movements", icon: <StockOutlined />, label: "Sổ cái" },
-      { key: "/inventory/transfers", icon: <StockOutlined />, label: "Chuyển kho" },
-      { key: "/inventory/alerts", icon: <StockOutlined />, label: "Cảnh báo" },
-      { key: "/zones-locations", icon: <InboxOutlined />, label: "Zone & vị trí" },
-    ],
-  },
-  {
-    type: "group",
-    label: "Xuất hàng",
-    children: [
-      { key: "/outbound/sales-orders", icon: <ExportOutlined />, label: "Đơn xuất hàng" },
-      { key: "/outbound/picking", icon: <ExportOutlined />, label: "Lấy hàng" },
-      { key: "/outbound/packing", icon: <ExportOutlined />, label: "Đóng gói" },
-      { key: "/outbound/shipping", icon: <ExportOutlined />, label: "Xuất kho" },
-    ],
-  },
-  {
-    type: "group",
-    label: "Hoàn & Kiểm kê",
-    children: [
-      { key: "/returns", icon: <AuditOutlined />, label: "Hàng hoàn / RMA" },
-      { key: "/cycle-counts", icon: <AuditOutlined />, label: "Kiểm kê kho" },
-    ],
-  },
-  {
-    type: "group",
-    label: "Hệ thống",
-    children: [
-      { key: "/warehouses", icon: <ShopOutlined />, label: "Kho hàng" },
-      { key: "/products", icon: <AppstoreOutlined />, label: "Sản phẩm" },
-    ],
-  },
-];
+function menuItems(role?: string): MenuProps["items"] {
+  const systemChildren: NonNullable<MenuProps["items"]> = [
+    { key: "/warehouses", icon: <ShopOutlined />, label: "Kho hàng" },
+    { key: "/products", icon: <AppstoreOutlined />, label: "Sản phẩm" },
+  ];
+  if (role === "SUPER_ADMIN") {
+    systemChildren.push({
+      key: "/system/resilience",
+      icon: <ThunderboltOutlined />,
+      label: "Giám sát hệ thống",
+    });
+  }
+  return [
+    {
+      type: "group",
+      label: "Tổng quan",
+      children: [{ key: "/", icon: <DashboardOutlined />, label: "Dashboard" }],
+    },
+    {
+      type: "group",
+      label: "Nhập hàng",
+      children: [
+        { key: "/inbound/purchase-orders", icon: <ImportOutlined />, label: "Đơn nhập hàng" },
+        { key: "/inbound/receiving", icon: <InboxOutlined />, label: "Nhận hàng / GRN" },
+        { key: "/inbound/putaway", icon: <InboxOutlined />, label: "Put-away" },
+      ],
+    },
+    {
+      type: "group",
+      label: "Kho & Tồn kho",
+      children: [
+        { key: "/inventory/stocks", icon: <StockOutlined />, label: "Tồn kho" },
+        { key: "/inventory/movements", icon: <StockOutlined />, label: "Sổ cái" },
+        { key: "/inventory/transfers", icon: <StockOutlined />, label: "Chuyển kho" },
+        { key: "/inventory/alerts", icon: <StockOutlined />, label: "Cảnh báo" },
+        { key: "/zones-locations", icon: <InboxOutlined />, label: "Zone & vị trí" },
+      ],
+    },
+    {
+      type: "group",
+      label: "Xuất hàng",
+      children: [
+        { key: "/outbound/sales-orders", icon: <ExportOutlined />, label: "Đơn xuất hàng" },
+        { key: "/outbound/picking", icon: <ExportOutlined />, label: "Lấy hàng" },
+        { key: "/outbound/packing", icon: <ExportOutlined />, label: "Đóng gói" },
+        { key: "/outbound/shipping", icon: <ExportOutlined />, label: "Xuất kho" },
+      ],
+    },
+    {
+      type: "group",
+      label: "Hoàn & Kiểm kê",
+      children: [
+        { key: "/returns", icon: <AuditOutlined />, label: "Hàng hoàn / RMA" },
+        { key: "/cycle-counts", icon: <AuditOutlined />, label: "Kiểm kê kho" },
+      ],
+    },
+    {
+      type: "group",
+      label: "Hệ thống",
+      children: systemChildren,
+    },
+  ];
+}
 
 const roleLabel: Record<string, string> = {
   SUPER_ADMIN: "Super Admin",
@@ -90,6 +101,7 @@ export function AppLayout() {
   const clear = useAuthStore((state) => state.clear);
   const [collapsed, setCollapsed] = useState(false);
   const meta = useMemo(() => getRouteMeta(location.pathname), [location.pathname]);
+  const items = useMemo(() => menuItems(user?.role), [user?.role]);
   const initials = (user?.fullName ?? "FK")
     .split(" ")
     .filter(Boolean)
