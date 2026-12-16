@@ -12,6 +12,7 @@ import com.thanhnh.smartinventory.inventory.domain.ReferenceType;
 import com.thanhnh.smartinventory.inventory.repository.BatchRepository;
 import com.thanhnh.smartinventory.inventory.service.IdempotencyService;
 import com.thanhnh.smartinventory.inventory.service.InventoryStockService;
+import com.thanhnh.smartinventory.resilience.service.OutboxService;
 import com.thanhnh.smartinventory.outbound.domain.SalesOrder;
 import com.thanhnh.smartinventory.outbound.domain.SalesOrderItem;
 import com.thanhnh.smartinventory.outbound.domain.SalesOrderStatus;
@@ -61,6 +62,7 @@ public class ReturnOrderService {
     private final WarehouseAccessGuard warehouseAccessGuard;
     private final DocumentNumberService documentNumberService;
     private final IdempotencyService idempotencyService;
+    private final OutboxService outboxService;
 
     public ReturnOrderService(
             ReturnOrderRepository returnOrderRepository,
@@ -73,7 +75,8 @@ public class ReturnOrderService {
             WarehouseService warehouseService,
             WarehouseAccessGuard warehouseAccessGuard,
             DocumentNumberService documentNumberService,
-            IdempotencyService idempotencyService
+            IdempotencyService idempotencyService,
+            OutboxService outboxService
     ) {
         this.returnOrderRepository = returnOrderRepository;
         this.salesOrderRepository = salesOrderRepository;
@@ -86,6 +89,7 @@ public class ReturnOrderService {
         this.warehouseAccessGuard = warehouseAccessGuard;
         this.documentNumberService = documentNumberService;
         this.idempotencyService = idempotencyService;
+        this.outboxService = outboxService;
     }
 
     @Transactional(readOnly = true)
@@ -292,6 +296,15 @@ public class ReturnOrderService {
         order.setStatus(ReturnStatus.COMPLETED);
         order.setInspectedBy(user.getUsername());
         order.setInspectedAt(Instant.now());
+
+        outboxService.publishReturnCompleted(
+                warehouseId,
+                order.getId(),
+                Map.of(
+                        "rmaNumber", order.getRmaNumber(),
+                        "source", "RETURN_QC"
+                )
+        );
 
         ReturnOrderResponse response = ReturnOrderResponse.from(getEntity(id));
         idempotencyService.store(warehouseId, idempotencyKey, response);

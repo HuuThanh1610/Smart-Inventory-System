@@ -19,6 +19,7 @@ import { PackingPage } from "./pages/outbound/PackingPage";
 import { ShippingPage } from "./pages/outbound/ShippingPage";
 import { ReturnsPage } from "./pages/returns/ReturnsPage";
 import { CycleCountsPage } from "./pages/audit/CycleCountsPage";
+import { ResiliencePage } from "./pages/system/ResiliencePage";
 
 export default function App() {
   return (
@@ -44,6 +45,7 @@ export default function App() {
             <Route path="/outbound/shipping" element={<ShippingPage />} />
             <Route path="/returns" element={<ReturnsPage />} />
             <Route path="/cycle-counts" element={<CycleCountsPage />} />
+            <Route path="/system/resilience" element={<ResiliencePage />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

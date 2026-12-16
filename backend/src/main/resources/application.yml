@@ -34,6 +34,58 @@ app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
 
+fastkho:
+  outbox:
+    scheduler-enabled: ${FASTKHO_OUTBOX_SCHEDULER_ENABLED:true}
+    batch-size: ${FASTKHO_OUTBOX_BATCH_SIZE:20}
+    max-retries: ${FASTKHO_OUTBOX_MAX_RETRIES:5}
+    base-delay-seconds: ${FASTKHO_OUTBOX_BASE_DELAY_SECONDS:5}
+    poll-interval-ms: ${FASTKHO_OUTBOX_POLL_INTERVAL_MS:2000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus,circuitbreakers,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+    prometheus:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 6
+        minimumNumberOfCalls: 4
+        failureRateThreshold: 50
+        waitDurationInOpenState: 20s
+        permittedNumberOfCallsInHalfOpenState: 2
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        registerHealthIndicator: true
+    instances:
+      ecommerceSync:
+        baseConfig: default
+      carrierWebhook:
+        baseConfig: default
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 2s
+        cancelRunningFuture: true
+    instances:
+      ecommerceSync:
+        baseConfig: default
+      carrierWebhook:
+        baseConfig: default
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
@@ -42,6 +94,8 @@ springdoc:
     path: /v3/api-docs
 
 logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{requestId:-}] %logger{36} - %msg%n"
   level:
     org.springframework.security: INFO
     com.thanhnh.smartinventory: INFO

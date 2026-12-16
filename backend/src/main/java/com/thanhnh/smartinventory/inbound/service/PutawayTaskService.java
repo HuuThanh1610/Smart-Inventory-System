@@ -14,6 +14,8 @@ import com.thanhnh.smartinventory.inventory.domain.MovementType;
 import com.thanhnh.smartinventory.inventory.domain.ReferenceType;
 import com.thanhnh.smartinventory.inventory.service.IdempotencyService;
 import com.thanhnh.smartinventory.inventory.service.InventoryStockService;
+import com.thanhnh.smartinventory.resilience.domain.OutboxAggregateType;
+import com.thanhnh.smartinventory.resilience.service.OutboxService;
 import com.thanhnh.smartinventory.warehouse.domain.Location;
 import com.thanhnh.smartinventory.warehouse.domain.ZoneType;
 import com.thanhnh.smartinventory.warehouse.repository.LocationRepository;
@@ -22,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -32,19 +35,22 @@ public class PutawayTaskService {
     private final InventoryStockService inventoryStockService;
     private final WarehouseAccessGuard warehouseAccessGuard;
     private final IdempotencyService idempotencyService;
+    private final OutboxService outboxService;
 
     public PutawayTaskService(
             PutawayTaskRepository putawayTaskRepository,
             LocationRepository locationRepository,
             InventoryStockService inventoryStockService,
             WarehouseAccessGuard warehouseAccessGuard,
-            IdempotencyService idempotencyService
+            IdempotencyService idempotencyService,
+            OutboxService outboxService
     ) {
         this.putawayTaskRepository = putawayTaskRepository;
         this.locationRepository = locationRepository;
         this.inventoryStockService = inventoryStockService;
         this.warehouseAccessGuard = warehouseAccessGuard;
         this.idempotencyService = idempotencyService;
+        this.outboxService = outboxService;
     }
 
     @Transactional(readOnly = true)
@@ -121,6 +127,18 @@ public class PutawayTaskService {
         task.setStatus(PutawayTaskStatus.COMPLETED);
         task.setAssignedTo(user.getUsername());
         task.setCompletedAt(Instant.now());
+
+        outboxService.publishInventorySync(
+                warehouseId,
+                OutboxAggregateType.INVENTORY,
+                task.getProduct().getId(),
+                Map.of(
+                        "sku", task.getProduct().getSku(),
+                        "source", "PUTAWAY",
+                        "putawayTaskId", task.getId(),
+                        "quantity", task.getQuantity()
+                )
+        );
 
         PutawayTaskResponse response = PutawayTaskResponse.from(task);
         idempotencyService.store(warehouseId, idempotencyKey, response);

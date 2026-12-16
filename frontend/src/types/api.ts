@@ -538,6 +538,59 @@ export interface DeadStockItem {
   lastShippedAt?: string | null;
 }
 
+export type CircuitBreakerState = "CLOSED" | "OPEN" | "HALF_OPEN" | "DISABLED" | "FORCED_OPEN" | "METRICS_ONLY";
+export type OutboxStatus = "PENDING" | "PROCESSING" | "PUBLISHED" | "DEAD";
+export type OutboxEventType = "INVENTORY_SYNC_REQUIRED" | "SHIPMENT_DISPATCHED" | "RETURN_COMPLETED";
+export type OutboxTargetChannel = "ECOMMERCE_SYNC" | "CARRIER_WEBHOOK";
+export type ResiliencePartner = "ecommerceSync" | "carrierWebhook";
+
+export interface CircuitBreakerStatus {
+  name: ResiliencePartner | string;
+  state: CircuitBreakerState;
+  failureRate: number;
+  bufferedCalls: number;
+  failedCalls: number;
+  successfulCalls: number;
+  notPermittedCalls: number;
+}
+
+export interface FaultInjectionConfig {
+  enabled: boolean;
+  failureRate: number;
+  delayMs: number;
+}
+
+export interface ResilienceStatus {
+  circuitBreakers: CircuitBreakerStatus[];
+  outboxCounts: Record<string, number>;
+  faultInjection: Record<string, FaultInjectionConfig>;
+}
+
+export interface OutboxEvent {
+  id: string;
+  warehouseId?: string | null;
+  aggregateType: string;
+  aggregateId: string;
+  eventType: OutboxEventType | string;
+  targetChannel: OutboxTargetChannel | string;
+  payload: string;
+  correlationId?: string | null;
+  status: OutboxStatus;
+  retryCount: number;
+  maxRetries: number;
+  nextRetryAt: string;
+  lastError?: string | null;
+  createdAt: string;
+  processedAt?: string | null;
+}
+
+export interface OutboxProcessResult {
+  claimed: number;
+  published: number;
+  retried: number;
+  dead: number;
+}
+
 export interface DashboardOverview {
   totalSkusInStock: number;
   totalOnHand: number;

@@ -51,6 +51,9 @@ public class SecurityConfig {
                                 response, HttpServletResponse.SC_FORBIDDEN, "You are not allowed to access this warehouse")))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/health").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/actuator/prometheus", "/actuator/metrics", "/actuator/metrics/**").permitAll()
+                        .requestMatchers("/actuator/circuitbreakers", "/actuator/info").authenticated()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .anyRequest().authenticated())
@@ -80,11 +83,13 @@ public class SecurityConfig {
                 "Authorization",
                 "Content-Type",
                 WarehouseContext.WAREHOUSE_HEADER,
-                "Idempotency-Key"
+                "Idempotency-Key",
+                CorrelationIdFilter.REQUEST_ID_HEADER
         ));
         configuration.setExposedHeaders(List.of(
                 WarehouseContext.WAREHOUSE_HEADER,
                 "Idempotency-Key",
+                CorrelationIdFilter.REQUEST_ID_HEADER,
                 HttpHeaders.CONTENT_DISPOSITION
         ));
         configuration.setAllowCredentials(true);

@@ -22,6 +22,8 @@ import com.thanhnh.smartinventory.inventory.domain.ReferenceType;
 import com.thanhnh.smartinventory.inventory.repository.InventoryStockRepository;
 import com.thanhnh.smartinventory.inventory.service.IdempotencyService;
 import com.thanhnh.smartinventory.inventory.service.InventoryStockService;
+import com.thanhnh.smartinventory.resilience.domain.OutboxAggregateType;
+import com.thanhnh.smartinventory.resilience.service.OutboxService;
 import com.thanhnh.smartinventory.warehouse.domain.Warehouse;
 import com.thanhnh.smartinventory.warehouse.domain.Zone;
 import com.thanhnh.smartinventory.warehouse.repository.ZoneRepository;
@@ -49,6 +51,7 @@ public class CycleCountService {
     private final WarehouseAccessGuard warehouseAccessGuard;
     private final DocumentNumberService documentNumberService;
     private final IdempotencyService idempotencyService;
+    private final OutboxService outboxService;
 
     public CycleCountService(
             CycleCountSessionRepository cycleCountSessionRepository,
@@ -58,7 +61,8 @@ public class CycleCountService {
             WarehouseService warehouseService,
             WarehouseAccessGuard warehouseAccessGuard,
             DocumentNumberService documentNumberService,
-            IdempotencyService idempotencyService
+            IdempotencyService idempotencyService,
+            OutboxService outboxService
     ) {
         this.cycleCountSessionRepository = cycleCountSessionRepository;
         this.inventoryStockRepository = inventoryStockRepository;
@@ -68,6 +72,7 @@ public class CycleCountService {
         this.warehouseAccessGuard = warehouseAccessGuard;
         this.documentNumberService = documentNumberService;
         this.idempotencyService = idempotencyService;
+        this.outboxService = outboxService;
     }
 
     @Transactional(readOnly = true)
@@ -213,6 +218,16 @@ public class CycleCountService {
         session.setStatus(CycleCountStatus.APPROVED);
         session.setApprovedBy(user.getUsername());
         session.setApprovedAt(Instant.now());
+
+        outboxService.publishInventorySync(
+                warehouseId,
+                OutboxAggregateType.INVENTORY,
+                session.getId(),
+                Map.of(
+                        "source", "CYCLE_COUNT",
+                        "sessionNumber", session.getSessionNumber()
+                )
+        );
 
         CycleCountSessionResponse response = CycleCountSessionResponse.from(getEntity(id), false);
         idempotencyService.store(warehouseId, idempotencyKey, response);

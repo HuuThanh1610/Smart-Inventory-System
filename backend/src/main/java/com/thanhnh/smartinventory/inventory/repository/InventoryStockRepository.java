@@ -86,26 +86,27 @@ public interface InventoryStockRepository extends JpaRepository<InventoryStock, 
             @Param("zoneId") UUID zoneId
     );
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("""
-            select s from InventoryStock s
-            join s.location l
-            join l.zone z
-            left join s.batch b
-            where s.warehouse.id = :warehouseId
-              and s.product.id = :productId
-              and s.deletedAt is null
-              and s.quantityAvailable > 0
-              and z.type = com.thanhnh.smartinventory.warehouse.domain.ZoneType.STORAGE
-            order by
-              case when b is null or b.expiryDate is null then 1 else 0 end,
-              b.expiryDate asc,
-              s.createdAt asc,
-              l.aisle asc,
-              l.rack asc,
-              l.shelf asc,
-              l.bin asc
-            """)
+    @Query(value = """
+            SELECT s.*
+            FROM inventory_stocks s
+            JOIN locations l ON l.id = s.location_id
+            JOIN zones z ON z.id = l.zone_id
+            LEFT JOIN batches b ON b.id = s.batch_id
+            WHERE s.warehouse_id = :warehouseId
+              AND s.product_id = :productId
+              AND s.deleted_at IS NULL
+              AND s.quantity_available > 0
+              AND z.type = 'STORAGE'
+            ORDER BY
+              CASE WHEN b.id IS NULL OR b.expiry_date IS NULL THEN 1 ELSE 0 END,
+              b.expiry_date ASC,
+              s.created_at ASC,
+              l.aisle ASC,
+              l.rack ASC,
+              l.shelf ASC,
+              l.bin ASC
+            FOR UPDATE OF s
+            """, nativeQuery = true)
     List<InventoryStock> lockAvailableStorageByProduct(
             @Param("warehouseId") UUID warehouseId,
             @Param("productId") UUID productId
